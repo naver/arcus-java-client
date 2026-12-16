@@ -33,7 +33,7 @@ To use it, add the following dependency to your pom.xml.
 
 - [Getting Started Guide (in Korean)][getting-started-guide]
 
-[getting-started-guide]: docs/arcus-java-client-getting-started.md "guide"
+[getting-started-guide]: docs/1-시작하기 "guide"
 
 ## Building
 
@@ -124,7 +124,7 @@ Tests run: 722, Failures: 0, Errors: 0, Skipped: 8
 
 ## API Documentation
 
-Please refer to [Arcus Java Client User Guide](docs/user-guide/README.md)
+Please refer to [Arcus Java Client User Guide](docs)
 for the detailed usage of Arcus java client.
 
 ## Issues
