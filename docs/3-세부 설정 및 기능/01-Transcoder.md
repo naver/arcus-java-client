@@ -8,13 +8,14 @@ Transcoder는 캐시 데이터와 Java 객체 간 직렬화/역직렬화를 담�
 
 직렬화 후 크기가 압축 기준(기본 16KB)을 초과하면 **GZip**으로 압축합니다.
 
-Arcus Java Client는 아래 세 가지 Transcoder 구현체를 제공합니다.
+Arcus Java Client는 아래 네 가지 Transcoder 구현체를 제공합니다.
 
 | 구현체                                | 직렬화 방식       |
 |:-----------------------------------|:-------------|
 | `SerializingTranscoder`            | Java 직렬화     |
 | `JsonSerializingTranscoder`        | Jackson JSON |
 | `GenericJsonSerializingTranscoder` | Jackson JSON |
+| `KryoSerializingTranscoder`        | Kryo 직렬화     | 
 
 ## SerializingTranscoder
 
@@ -123,3 +124,67 @@ GenericJsonSerializingTranscoder transcoder =
 ConnectionFactoryBuilder cfb = new ConnectionFactoryBuilder();
 cfb.setTranscoder(transcoder);
 ```
+
+## KryoSerializingTranscoder
+
+[Kryo](https://github.com/EsotericSoftware/kryo) 라이브러리를 사용하여 객체를 직렬화/역직렬화합니다.
+
+- String, Integer 등 기본 타입은 다른 Transcoder와 동일한 방식으로 저장하고, 그 외 객체만 Kryo로 직렬화
+- `forKV()`, `forCollection()` 팩토리 메서드를 통해 용도에 맞게 생성 가능
+
+| 설정 항목         | 설정 방법  | KV 기본값                       | Collection 기본값                       |
+|:--------------|:-------|:-----------------------------|:-------------------------------------|
+| max size      | 빌더     | `CachedData.MAX_SIZE` (1MB)  | `MAX_COLLECTION_ELEMENT_SIZE` (32KB) |
+| 클래스 등록        | 빌더     | 없음                           | 없음                                   |
+| 참조 추적         | 빌더     | `false`                      | `false`                              |
+| ClassLoader   | 빌더     | null (Kryo를 로드한 ClassLoader) | null (Kryo를 로드한 ClassLoader)         |
+| Character set | setter | UTF-8                        | UTF-8                                |
+| 압축 기준         | setter | 16,384 bytes                 | 해당 없음 (압축 미수행)                       |
+
+**Key-Value 용도**
+
+```java
+KryoSerializingTranscoder transcoder = KryoSerializingTranscoder.forKV()
+    .register(MyClass.class, 10)
+    .build();
+
+ConnectionFactoryBuilder cfb = new ConnectionFactoryBuilder();
+cfb.setTranscoder(transcoder);
+```
+
+**Collection 용도**
+
+```java
+KryoSerializingTranscoder transcoder = KryoSerializingTranscoder.forCollection()
+    .register(MyClass.class, 10)
+    .forceKryoSerializationForCollection()
+    .build();
+
+ConnectionFactoryBuilder cfb = new ConnectionFactoryBuilder();
+cfb.setCollectionTranscoder(transcoder);
+```
+
+### 클래스 등록
+
+- `register(Class<?> type, int id)`로 클래스에 ID를 지정하면, 클래스 이름 대신 ID를 저장하여 데이터 크기를 줄일 수 있음
+- 등록은 선택 사항이며, 등록하지 않은 클래스는 클래스 이름으로 저장
+- ID 0~8은 Kryo 내부에서 사용하므로, 사용자 정의 클래스는 9 이상의 ID를 지정해야 함
+- 같은 데이터를 다루는 모든 애플리케이션은 동일한 클래스에 동일한 ID를 지정해야 함
+
+### 참조 추적
+
+- `references(true)`로 설정하면 객체 간 공유 참조를 유지하고 순환 참조가 있는 객체도 직렬화 가능
+- 기본값 `false`에서는 같은 객체를 참조할 때마다 값을 따로 저장하며, 순환 참조가 있는 객체는 직렬화할 수 없음
+- 설정에 따라 저장 형식이 달라지므로, 같은 데이터를 다루는 모든 애플리케이션은 동일한 설정을 사용해야 함
+
+### 클래스 변경
+
+- 필드 추가와 삭제는 지원하지만, 필드 이름이나 타입 변경은 지원하지 않음
+  - 삭제된 필드 값도 역직렬화하므로, 해당 값의 클래스는 유지해야 함
+- Enum은 상수 이름으로 저장하므로 상수 순서를 변경해도 기존 데이터를 읽을 수 있음
+- 등록하지 않은 클래스는 클래스 이름으로 저장하므로, 클래스 이름이나 패키지를 변경하여 기존 클래스를 찾을 수 없으면 역직렬화할 수 없음
+
+### forceKryoSerializationForCollection
+
+- Collection Transcoder에서 타입에 관계없이 Kryo 직렬화를 사용하도록 강제하는 설정
+- 하나의 Collection에 String, Integer 등 기본 타입과 사용자 정의 객체를 함께 저장할 때 타입 불일치 문제 방지 가능
