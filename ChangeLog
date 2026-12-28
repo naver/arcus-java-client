@@ -1,3 +1,27 @@
+# 2026-12-28 [version 1.16.4]
+## 🐣 New Features
+- Add operation timeouts to the v2 API
+- Add `KryoSerializingTranscoder` that serializes objects with Kryo
+
+## ⚙️ Internal Changes
+- Use elementKey instead of using misleading subkey
+
+## 🐛 Bug Fixes
+- Skip already removed hash points when removing a replica group with duplicates
+- Prevent an NPE when reconnecting a node without a replica group
+
+## 📝 Documentation
+- Restructure the user guide into categorized documents
+
+## ⬆️ Dependency Upgrades
+- Update actions/setup-java version to 6
+- Update actions/checkout version to 7
+- Update log4j version to 2.26.1
+- Update slf4j-api version to 2.0.20
+- Update jackson-databind version to 2.22.4
+- Update snappy-java version to 1.1.10.12
+- Update ehcache version to 3.11.1
+
 # 2026-10-15 [version 1.16.3]
 ## 🐣 New Features
 - Add min/max BKey static field in v2 APIs
